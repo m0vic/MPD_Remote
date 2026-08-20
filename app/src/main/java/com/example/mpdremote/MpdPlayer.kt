@@ -1,0 +1,102 @@
+package com.example.mpdremote
+
+import android.os.Looper
+import android.util.Log
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.common.SimpleBasePlayer
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.runBlocking
+
+class MpdPlayer(
+    private val mpdClient: MpdClient
+) : SimpleBasePlayer(Looper.getMainLooper()) {
+
+    private var playing = false
+
+    private val mpdMediaItem =
+        MediaItemData.Builder("mpd-current")
+            .setMediaItem(
+                MediaItem.Builder()
+                    .setMediaId("mpd-current")
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle("MPD Remote")
+                            .setArtist("KM9 MPD")
+                            .build()
+                    )
+                    .build()
+            )
+            .build()
+
+    override fun handleSetPlayWhenReady(
+        playWhenReady: Boolean
+    ): ListenableFuture<*> {
+
+        Log.d("MPDREMOTE", "Media3 playWhenReady=$playWhenReady")
+
+        playing = playWhenReady
+
+        Thread {
+            runBlocking {
+                if (playWhenReady) {
+                    Log.d("MPDREMOTE", "MPD PLAY requested")
+                    mpdClient.sendMpdCommand("play")
+                } else {
+                    Log.d("MPDREMOTE", "MPD PAUSE requested")
+
+                    val status = mpdClient.readMpdStatus()
+                    Log.d("MPDREMOTE", "MPD status before pause: $status")
+
+                    if (status.contains("state: play")) {
+                        mpdClient.sendMpdCommand("pause 1")
+                    }
+                }
+            }
+        }.start()
+
+        invalidateState()
+
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun handleStop(): ListenableFuture<*> {
+
+        Log.d("MPDREMOTE", "Media3 STOP requested")
+
+        Thread {
+            runBlocking {
+                mpdClient.sendMpdCommand("stop")
+            }
+        }.start()
+
+        playing = false
+        invalidateState()
+
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun getState(): State {
+        return State.Builder()
+            .setAvailableCommands(
+                Player.Commands.Builder()
+                    .addAllCommands()
+                    .build()
+            )
+            .setPlaylist(
+                listOf(mpdMediaItem)
+            )
+            .setCurrentMediaItemIndex(0)
+            .setPlayWhenReady(
+                playing,
+                Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST
+            )
+            .setPlaybackState(
+                Player.STATE_READY
+            )
+            .setIsLoading(false)
+            .build()
+    }
+}

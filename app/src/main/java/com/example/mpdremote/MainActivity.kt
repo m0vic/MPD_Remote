@@ -23,6 +23,7 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.util.Log
 import android.media.MediaMetadata
+import android.content.Intent
 
 class MainActivity : ComponentActivity() {
     private lateinit var mediaSession: MediaSession
@@ -30,6 +31,11 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalTvMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        startService(
+            Intent(this, MpdMediaSessionService::class.java)
+        )
+/*
         mediaSession = MediaSession(this, "MPD Remote").apply {
             setCallback(object : MediaSession.Callback() {
 
@@ -90,13 +96,12 @@ class MainActivity : ComponentActivity() {
 
             isActive = true
         }
-
+*/
         setContent {
             var result by remember { mutableStateOf("Connecting to MPD...") }
 
             LaunchedEffect(Unit) {
                 result = readMpdStatus()
-                refreshMediaSession()
             }
 
             Column(
@@ -115,7 +120,7 @@ class MainActivity : ComponentActivity() {
                         lifecycleScope.launch {
                             Log.d("MPDREMOTE", "BUTTON PAUSE")
                             result = readMpdStatus()
-                            refreshMediaSession()
+                         //   refreshMediaSession()
 
                         }
                     }
@@ -157,7 +162,9 @@ class MainActivity : ComponentActivity() {
         mediaSession.setPlaybackState(playbackState)
     }
     override fun onDestroy() {
+        /*
         mediaSession.release()
+         */
         super.onDestroy()
     }
 }
