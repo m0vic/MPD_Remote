@@ -36,6 +36,10 @@ class MpdPlayer(
     ): ListenableFuture<*> {
 
         Log.d("MPDREMOTE", "Media3 playWhenReady=$playWhenReady")
+        Log.d(
+            "MPDREMOTE",
+            "Player state changed: playWhenReady=$playWhenReady"
+        )
 
         playing = playWhenReady
 
@@ -56,7 +60,10 @@ class MpdPlayer(
                 }
             }
         }.start()
-
+        Log.d(
+            "MPDREMOTE",
+            "invalidateState() called"
+        )
         invalidateState()
 
         return Futures.immediateVoidFuture()
@@ -79,24 +86,33 @@ class MpdPlayer(
     }
 
     override fun getState(): State {
-        return State.Builder()
+        val state = State.Builder()
             .setAvailableCommands(
                 Player.Commands.Builder()
                     .addAllCommands()
                     .build()
             )
-            .setPlaylist(
-                listOf(mpdMediaItem)
-            )
+            .setPlaylist(listOf(mpdMediaItem))
             .setCurrentMediaItemIndex(0)
             .setPlayWhenReady(
                 playing,
                 Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST
             )
-            .setPlaybackState(
-                Player.STATE_READY
-            )
+            .setPlaybackState(Player.STATE_READY)
             .setIsLoading(false)
             .build()
+
+        Log.d(
+            "MPDREMOTE",
+            "STATE playing=$playing commands=${state.availableCommands}"
+        )
+
+        return state
+    }
+
+    override fun handleRelease(): ListenableFuture<*> {
+        Log.d("MPDREMOTE", "MpdPlayer RELEASE")
+
+        return Futures.immediateVoidFuture()
     }
 }
