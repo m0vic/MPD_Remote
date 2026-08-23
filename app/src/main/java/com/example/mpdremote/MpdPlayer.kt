@@ -110,6 +110,11 @@ class MpdPlayer(
         return state
     }
 
+    fun startIdlePlaybackState() {
+        playing = true
+        invalidateState()
+    }
+
     override fun handleRelease(): ListenableFuture<*> {
         Log.d("MPDREMOTE", "MpdPlayer RELEASE")
 

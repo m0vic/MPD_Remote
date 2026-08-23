@@ -50,4 +50,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.media3.session)
+    implementation("androidx.media3:media3-exoplayer:1.8.0")
 }

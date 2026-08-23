@@ -9,6 +9,12 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Notification
 import androidx.core.app.NotificationCompat
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 
 class MpdMediaSessionService : MediaSessionService() {
     private fun createNotificationChannel() {
@@ -26,6 +32,39 @@ class MpdMediaSessionService : MediaSessionService() {
     }
     private var mediaSession: MediaSession? = null
     private var player: MpdPlayer? = null
+
+    @OptIn(UnstableApi::class)
+    private val sessionCallback = object : MediaSession.Callback {
+
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+
+            Log.d(
+                "MPDREMOTE",
+                "onPlaybackResumption from ${controller.packageName}"
+            )
+
+            val mediaItem = MediaItem.Builder()
+                .setMediaId("mpd-current")
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle("MPD Remote")
+                        .setArtist("KM9 MPD")
+                        .build()
+                )
+                .build()
+
+            val result = MediaSession.MediaItemsWithStartPosition(
+                listOf(mediaItem),
+                0,
+                0L
+            )
+
+            return Futures.immediateFuture(result)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -48,7 +87,13 @@ class MpdMediaSessionService : MediaSessionService() {
             player!!
         )
             .setId("MPD Remote")
+            .setCallback(sessionCallback)
             .build()
+        player?.startIdlePlaybackState()
+
+        Thread {
+            SilentAudio.play()
+        }.start()
     }
 
     override fun onGetSession(
