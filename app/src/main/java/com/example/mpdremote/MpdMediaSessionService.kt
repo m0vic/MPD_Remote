@@ -91,9 +91,6 @@ class MpdMediaSessionService : MediaSessionService() {
             .build()
         player?.startIdlePlaybackState()
 
-        Thread {
-            SilentAudio.play()
-        }.start()
     }
 
     override fun onGetSession(
