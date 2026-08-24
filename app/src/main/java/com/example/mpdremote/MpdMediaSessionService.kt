@@ -89,7 +89,7 @@ class MpdMediaSessionService : MediaSessionService() {
             .setId("MPD Remote")
             .setCallback(sessionCallback)
             .build()
-        player?.startIdlePlaybackState()
+        // player?.startIdlePlaybackState()
 
     }
 
