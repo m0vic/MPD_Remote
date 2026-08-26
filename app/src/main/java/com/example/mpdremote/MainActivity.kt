@@ -24,8 +24,6 @@ import android.media.session.PlaybackState
 import android.util.Log
 import android.media.MediaMetadata
 import android.content.Intent
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.common.MediaItem
 
 class MainActivity : ComponentActivity() {
     private lateinit var mediaSession: MediaSession
@@ -34,82 +32,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-     /* audio player */
-        val exoPlayer = ExoPlayer.Builder(this).build()
-
-        exoPlayer.setMediaItem(
-            MediaItem.fromUri("http://tvbox:8888")
-        )
-
-        exoPlayer.prepare()
-        exoPlayer.play()
-/* end player*/
-
         startService(
             Intent(this, MpdMediaSessionService::class.java)
         )
-/*
-        mediaSession = MediaSession(this, "MPD Remote").apply {
-            setCallback(object : MediaSession.Callback() {
 
-                override fun onPlay() {
-                    Log.d("MPDREMOTE", "MediaSession onPlay()")
-
-                    this@MainActivity.lifecycleScope.launch {
-                        val status = readMpdStatus()
-                        if (!status.contains("state: play")) {
-                            sendMpdCommand("play")
-                        }
-                        refreshMediaSession()
-                        Log.d("MPDREMOTE", "play callback finished")
-                    }
-                }
-
-                override fun onPause() {
-                    Log.d("MPDREMOTE", "MediaSession onPause()")
-                    Log.d("MPDREMOTE", "onPause START ${System.currentTimeMillis()}")
-                    this@MainActivity.lifecycleScope.launch {
-                        val status = readMpdStatus()
-
-                        if (status.contains("state: play")) {
-                            sendMpdCommand("pause")
-                            Log.d("MPDREMOTE", "pause sent")
-                            Log.d("MPDREMOTE", "onPause END ${System.currentTimeMillis()}")
-                        } else {
-                            Log.d("MPDREMOTE", "already paused")
-                            Log.d("MPDREMOTE", "onPause END ${System.currentTimeMillis()}")
-                        }
-                        refreshMediaSession()
-                        Log.d("MPDREMOTE", "pause callback finished")
-                    }
-                }
-
-                override fun onStop() {
-                    Log.d("MPDREMOTE", "MediaSession onStop()")
-                    this@MainActivity.lifecycleScope.launch {
-                        sendMpdCommand("stop")
-                        refreshMediaSession()
-                    }
-                }
-            })
-
-            setMetadata(
-                MediaMetadata.Builder()
-                    .putString(
-                        MediaMetadata.METADATA_KEY_TITLE,
-                        "MPD Remote"
-                    )
-                    .putString(
-                        MediaMetadata.METADATA_KEY_ARTIST,
-                        "KM9 MPD"
-                    )
-                    .build()
-            )
-
-
-            isActive = true
-        }
-*/
         setContent {
             var result by remember { mutableStateOf("Connecting to MPD...") }
 

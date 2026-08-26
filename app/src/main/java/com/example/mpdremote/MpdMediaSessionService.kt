@@ -15,6 +15,11 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.Player
+import kotlinx.coroutines.runBlocking
+import android.os.Handler
+import android.os.Looper
 
 class MpdMediaSessionService : MediaSessionService() {
     private fun createNotificationChannel() {
@@ -31,11 +36,72 @@ class MpdMediaSessionService : MediaSessionService() {
         manager.createNotificationChannel(channel)
     }
     private var mediaSession: MediaSession? = null
-    private var player: MpdPlayer? = null
+    private var exoPlayer: ExoPlayer? = null
+    private var player: MpdHttpPlayer? = null
 
     @OptIn(UnstableApi::class)
     private val sessionCallback = object : MediaSession.Callback {
 
+        override fun onPlayerInteractionFinished(
+            session: MediaSession,
+            controllerInfo: MediaSession.ControllerInfo,
+            playerCommands: Player.Commands
+        ) {
+            if (playerCommands.contains(Player.COMMAND_STOP)) {
+                Log.d("MPDREMOTE", "MPD STOP requested")
+
+                Thread {
+                    runBlocking {
+                        MpdClient().sendMpdCommand("stop")
+                    }
+                }.start()
+            }
+            if (playerCommands.contains(Player.COMMAND_PLAY_PAUSE)) {
+                if (player?.playWhenReady == true) {
+                    Log.d(
+                        "MPDREMOTE",
+                        "MPD PLAY requested by ${controllerInfo.packageName}"
+                    )
+
+                    Thread {
+                        runBlocking {
+                            MpdClient().sendMpdCommand("play")
+                        }
+
+                        Thread.sleep(300)
+
+                        Handler(Looper.getMainLooper()).post {
+                            exoPlayer?.prepare()
+                            exoPlayer?.play()
+                        }
+                    }.start()
+                }
+                else {
+                    Log.d(
+                        "MPDREMOTE",
+                        "MPD PAUSE requested by ${controllerInfo.packageName}"
+                    )
+
+                    Thread {
+                        runBlocking {
+                            MpdClient().sendMpdCommand("pause 1")
+                        }
+                    }.start()
+                }
+            }
+            if (
+                playerCommands.contains(Player.COMMAND_SEEK_TO_NEXT) ||
+                playerCommands.contains(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+            ) {
+                Log.d("MPDREMOTE", "MPD NEXT requested")
+
+                Thread {
+                    runBlocking {
+                        MpdClient().sendMpdCommand("next")
+                    }
+                }.start()
+            }
+        }
         override fun onPlaybackResumption(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -78,9 +144,21 @@ class MpdMediaSessionService : MediaSessionService() {
         )
         Log.d("MPDREMOTE", "MediaSessionService STARTED")
 
-        player = MpdPlayer(
-            MpdClient()
-        )
+        exoPlayer = ExoPlayer.Builder(this).build().apply {
+            setMediaItem(
+                MediaItem.Builder()
+                    .setUri("http://tvbox:8888")
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle("MPD HTTP Player")
+                            .setArtist("KM9 MPD")
+                            .build()
+                    )
+                    .build()
+            )
+        }
+
+        player = MpdHttpPlayer(exoPlayer!!)
 
         mediaSession = MediaSession.Builder(
             this,
