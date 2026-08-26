@@ -10,7 +10,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.mpdremote"
+        applicationId = "com.example.mpdhttpplayer"
         minSdk = 34
         targetSdk = 37
         versionCode = 1

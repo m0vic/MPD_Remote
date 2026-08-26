@@ -50,15 +50,10 @@ class MpdPlayer(
                     mpdClient.sendMpdCommand("play")
                 } else {
                     Log.d("MPDREMOTE", "MPD PAUSE requested")
-
-                    val status = mpdClient.readMpdStatus()
-                    Log.d("MPDREMOTE", "MPD status before pause: $status")
-
-                    if (status.contains("state: play")) {
                         mpdClient.sendMpdCommand("pause 1")
                     }
                 }
-            }
+
         }.start()
         Log.d(
             "MPDREMOTE",
@@ -120,4 +115,29 @@ class MpdPlayer(
 
         return Futures.immediateVoidFuture()
     }
+
+    override fun handleSeek(
+        mediaItemIndex: Int,
+        positionMs: Long,
+        seekCommand: Int
+    ): ListenableFuture<*> {
+
+        Log.d("MPDREMOTE", "Media3 SEEK command=$seekCommand")
+
+        if (
+            seekCommand == Player.COMMAND_SEEK_TO_NEXT ||
+            seekCommand == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
+        ) {
+            Log.d("MPDREMOTE", "MPD NEXT requested")
+
+            Thread {
+                runBlocking {
+                    mpdClient.sendMpdCommand("next")
+                }
+            }.start()
+        }
+
+        return Futures.immediateVoidFuture()
+    }
+
 }

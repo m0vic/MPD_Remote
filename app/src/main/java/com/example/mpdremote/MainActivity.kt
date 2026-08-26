@@ -24,6 +24,8 @@ import android.media.session.PlaybackState
 import android.util.Log
 import android.media.MediaMetadata
 import android.content.Intent
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.MediaItem
 
 class MainActivity : ComponentActivity() {
     private lateinit var mediaSession: MediaSession
@@ -31,6 +33,17 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalTvMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+     /* audio player */
+        val exoPlayer = ExoPlayer.Builder(this).build()
+
+        exoPlayer.setMediaItem(
+            MediaItem.fromUri("http://tvbox:8888")
+        )
+
+        exoPlayer.prepare()
+        exoPlayer.play()
+/* end player*/
 
         startService(
             Intent(this, MpdMediaSessionService::class.java)
