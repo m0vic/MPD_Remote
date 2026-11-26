@@ -21,6 +21,8 @@ import kotlinx.coroutines.runBlocking
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 
 class MpdMediaSessionService : MediaSessionService() {
     private fun createNotificationChannel() {
@@ -72,6 +74,7 @@ class MpdMediaSessionService : MediaSessionService() {
                         Thread.sleep(300)
 
                         Handler(Looper.getMainLooper()).post {
+                            exoPlayer?.stop()
                             exoPlayer?.prepare()
                             exoPlayer?.play()
                         }
@@ -151,6 +154,13 @@ class MpdMediaSessionService : MediaSessionService() {
 
         exoPlayer = ExoPlayer.Builder(this)
             .setLoadControl(loadControl)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                true
+            )
             .build().apply {
             setMediaItem(
                 MediaItem.Builder()
