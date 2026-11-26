@@ -20,6 +20,7 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.runBlocking
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.exoplayer.DefaultLoadControl
 
 class MpdMediaSessionService : MediaSessionService() {
     private fun createNotificationChannel() {
@@ -144,7 +145,13 @@ class MpdMediaSessionService : MediaSessionService() {
         )
         Log.d("MPDREMOTE", "MediaSessionService STARTED")
 
-        exoPlayer = ExoPlayer.Builder(this).build().apply {
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(1000, 3000, 500, 1000)
+            .build()
+
+        exoPlayer = ExoPlayer.Builder(this)
+            .setLoadControl(loadControl)
+            .build().apply {
             setMediaItem(
                 MediaItem.Builder()
                     .setUri("http://tvbox:8888")
