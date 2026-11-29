@@ -7,6 +7,49 @@ import java.net.Socket
 
 class MpdClient {
 
+    suspend fun watchPlayerEvents(
+        onEvent: (String) -> Unit
+    ) = withContext(Dispatchers.IO) {
+
+        Socket().use { socket ->
+
+            socket.connect(
+                InetSocketAddress("tvbox", 6600),
+                3000
+            )
+
+            socket.soTimeout = 0
+            socket.keepAlive = true
+
+            val input = socket.getInputStream().bufferedReader()
+            val output = socket.getOutputStream().bufferedWriter()
+
+            input.readLine()
+                ?: throw java.io.IOException("MPD connection closed")
+            onEvent("initial")
+
+            while (true) {
+                output.write("idle player\n")
+                output.flush()
+
+                while (true) {
+                    val line = input.readLine()
+                        ?: throw java.io.IOException("MPD connection closed")
+
+                    if (line == "OK") break
+
+                    if (line.startsWith("ACK")) {
+                        throw java.io.IOException(line)
+                    }
+
+                    if (line.startsWith("changed: ")) {
+                        onEvent(line)
+                    }
+                }
+            }
+        }
+    }
+
     suspend fun readMpdStatus(): String = withContext(Dispatchers.IO) {
         try {
             Socket().use { socket ->

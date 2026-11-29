@@ -25,6 +25,50 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 
 class MpdMediaSessionService : MediaSessionService() {
+
+    private fun syncPlayerWithMpd(state: String) {
+        Handler(Looper.getMainLooper()).post {
+            val exo = exoPlayer ?: return@post
+
+            Log.d(
+                "MPDREMOTE",
+                "SYNC: MPD=$state, " +
+                        "playWhenReady=${exo.playWhenReady}, " +
+                        "isPlaying=${exo.isPlaying}, " +
+                        "playbackState=${exo.playbackState}"
+            )
+            when (state) {
+                "play" -> {
+                    if (!exo.playWhenReady ||
+                        exo.playbackState == Player.STATE_IDLE
+                    ) {
+                        Log.d("MPDREMOTE", "SYNC: starting HTTP stream")
+
+                        exo.stop()
+                        exo.prepare()
+                        exo.volume = 1f
+                        exo.play()
+                    }
+                }
+
+                "pause" -> {
+                    if (exo.playWhenReady) {
+                        Log.d("MPDREMOTE", "SYNC: pausing HTTP stream")
+
+                        exo.pause()
+                    }
+                }
+
+                "stop" -> {
+                    Log.d("MPDREMOTE", "SYNC: stopping HTTP stream")
+
+                    exo.pause()
+                    exo.stop()
+                }
+            }
+        }
+    }
+
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             "mpd_remote",
@@ -208,6 +252,33 @@ class MpdMediaSessionService : MediaSessionService() {
             .build()
         // player?.startIdlePlaybackState()
 
+        Thread {
+            try {
+                Log.d("MPDREMOTE", "MPD idle monitor started")
+
+                runBlocking {
+                    var lastStatus = ""
+
+                    MpdClient().watchPlayerEvents { event ->
+                        Log.d("MPDREMOTE", "MPD EVENT: $event")
+
+                        val status = runBlocking {
+                            MpdClient().readMpdStatus()
+                        }
+
+                        if (status.startsWith("MPD state: ") && status != lastStatus) {
+                            Log.d("MPDREMOTE", "MPD STATE CHANGED: $lastStatus -> $status")
+                            lastStatus = status
+                            syncPlayerWithMpd(
+                                status.removePrefix("MPD state: ")
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("MPDREMOTE", "MPD idle monitor failed", e)
+            }
+        }.start()
     }
 
     override fun onGetSession(
