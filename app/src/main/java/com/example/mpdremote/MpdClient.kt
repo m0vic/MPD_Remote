@@ -7,11 +7,30 @@ import java.net.Socket
 
 class MpdClient {
 
+    @Volatile
+    private var idleSocket: Socket? = null
+
+    @Volatile
+    private var watchingStopped = false
+
+    @Synchronized
+    fun stopWatching() {
+        watchingStopped = true
+        idleSocket?.close()
+        idleSocket = null
+    }
     suspend fun watchPlayerEvents(
         onEvent: (String) -> Unit
     ) = withContext(Dispatchers.IO) {
 
         Socket().use { socket ->
+            synchronized(this@MpdClient) {
+                if (watchingStopped) {
+                    return@withContext
+                }
+
+                idleSocket = socket
+            }
 
             socket.connect(
                 InetSocketAddress("tvbox", 6600),

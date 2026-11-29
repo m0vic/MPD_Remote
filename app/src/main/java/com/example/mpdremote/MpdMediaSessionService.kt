@@ -26,11 +26,18 @@ import androidx.media3.common.C
 
 class MpdMediaSessionService : MediaSessionService() {
 
+    private val idleClient = MpdClient()
+
+    @Volatile
+    private var idleMonitorRunning = false
+
+    private var idleMonitorThread: Thread? = null
     private fun syncPlayerWithMpd(
         state: String,
         forceRestart: Boolean = false
     ) {
         Handler(Looper.getMainLooper()).post {
+            if (!idleMonitorRunning) return@post
             val exo = exoPlayer ?: return@post
 
             Log.d(
@@ -251,33 +258,57 @@ class MpdMediaSessionService : MediaSessionService() {
             .build()
         // player?.startIdlePlaybackState()
 
-        Thread {
-            try {
-                Log.d("MPDREMOTE", "MPD idle monitor started")
+        idleMonitorRunning = true
 
-                runBlocking {
-                    var lastStatus = ""
+        idleMonitorThread = Thread {
+            while (idleMonitorRunning) {
+                try {
+                    Log.d("MPDREMOTE", "MPD idle monitor connecting")
 
-                    MpdClient().watchPlayerEvents { event ->
-                        Log.d("MPDREMOTE", "MPD EVENT: $event")
+                    runBlocking {
+                        var lastStatus = ""
 
-                        val status = runBlocking {
-                            MpdClient().readMpdStatus()
-                        }
+                        idleClient.watchPlayerEvents { event ->
+                            Log.d("MPDREMOTE", "MPD EVENT: $event")
 
-                        if (status.startsWith("MPD state: ") && status != lastStatus) {
-                            Log.d("MPDREMOTE", "MPD STATE CHANGED: $lastStatus -> $status")
-                            lastStatus = status
-                            syncPlayerWithMpd(
-                                status.removePrefix("MPD state: ")
-                            )
+                            val status = runBlocking {
+                                MpdClient().readMpdStatus()
+                            }
+
+                            if (status.startsWith("MPD state: ") &&
+                                status != lastStatus
+                            ) {
+                                Log.d(
+                                    "MPDREMOTE",
+                                    "MPD STATE CHANGED: $lastStatus -> $status"
+                                )
+
+                                lastStatus = status
+
+                                syncPlayerWithMpd(
+                                    status.removePrefix("MPD state: ")
+                                )
+                            }
                         }
                     }
+                } catch (e: Exception) {
+                    if (!idleMonitorRunning) break
+
+                    Log.w("MPDREMOTE", "MPD idle disconnected: ${e.message}")
                 }
-            } catch (e: Exception) {
-                Log.e("MPDREMOTE", "MPD idle monitor failed", e)
+
+                if (!idleMonitorRunning) break
+
+                Log.d("MPDREMOTE", "MPD idle reconnect in 5 seconds")
+
+                try {
+                    Thread.sleep(5000)
+                } catch (e: InterruptedException) {
+                    break
+                }
             }
-        }.start()
+            Log.d("MPDREMOTE", "MPD idle monitor stopped")
+        }.also { it.start() }
     }
 
     override fun onGetSession(
@@ -294,8 +325,15 @@ class MpdMediaSessionService : MediaSessionService() {
     override fun onDestroy() {
         Log.d("MPDREMOTE", "MediaSessionService DESTROYED")
         Log.d("MPDREMOTE", "session=$mediaSession")
+        idleMonitorRunning = false
+        idleClient.stopWatching()
+        idleMonitorThread?.interrupt()
+        idleMonitorThread = null
         mediaSession?.release()
         player?.release()
+        mediaSession = null
+        player = null
+        exoPlayer = null
 
         super.onDestroy()
     }
