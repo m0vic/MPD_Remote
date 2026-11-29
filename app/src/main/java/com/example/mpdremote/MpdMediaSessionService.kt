@@ -26,7 +26,10 @@ import androidx.media3.common.C
 
 class MpdMediaSessionService : MediaSessionService() {
 
-    private fun syncPlayerWithMpd(state: String) {
+    private fun syncPlayerWithMpd(
+        state: String,
+        forceRestart: Boolean = false
+    ) {
         Handler(Looper.getMainLooper()).post {
             val exo = exoPlayer ?: return@post
 
@@ -39,7 +42,8 @@ class MpdMediaSessionService : MediaSessionService() {
             )
             when (state) {
                 "play" -> {
-                    if (!exo.playWhenReady ||
+                    if (forceRestart ||
+                        !exo.playWhenReady ||
                         exo.playbackState == Player.STATE_IDLE
                     ) {
                         Log.d("MPDREMOTE", "SYNC: starting HTTP stream")
@@ -122,12 +126,7 @@ class MpdMediaSessionService : MediaSessionService() {
 
 //                            Thread.sleep(300)
 
-                            Handler(Looper.getMainLooper()).post {
-                                exoPlayer?.stop()
-                                exoPlayer?.prepare()
-                                exoPlayer?.volume = 1f
-                                exoPlayer?.play()
-                            }
+                            syncPlayerWithMpd("play", forceRestart = true)
                         } catch (e: Exception) {
                             Log.e("MPDREMOTE", "MPD PLAY failed", e)
 
