@@ -285,14 +285,17 @@ class MpdMediaSessionService : MediaSessionService() {
 
                                 lastStatus = status
 
-                                syncPlayerWithMpd(
-                                    status.removePrefix("MPD state: ")
-                                )
+                                val state = status.removePrefix("MPD state: ")
+
+                                MpdState.update(state)
+
+                                syncPlayerWithMpd(state)
                             }
                         }
                     }
                 } catch (e: Exception) {
                     if (!idleMonitorRunning) break
+                    MpdState.update("disconnected")
 
                     Log.w("MPDREMOTE", "MPD idle disconnected: ${e.message}")
                 }
@@ -326,6 +329,7 @@ class MpdMediaSessionService : MediaSessionService() {
         Log.d("MPDREMOTE", "MediaSessionService DESTROYED")
         Log.d("MPDREMOTE", "session=$mediaSession")
         idleMonitorRunning = false
+        MpdState.update("unknown")
         idleClient.stopWatching()
         idleMonitorThread?.interrupt()
         idleMonitorThread = null

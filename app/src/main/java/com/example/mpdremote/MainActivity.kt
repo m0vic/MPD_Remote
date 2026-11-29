@@ -1,32 +1,33 @@
 package com.example.mpdremote
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.tv.material3.Text
 import androidx.compose.runtime.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.InetSocketAddress
-import java.net.Socket
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Button
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Text
 import androidx.tv.material3.ExperimentalTvMaterial3Api
-import android.media.session.MediaSession
-import android.media.session.PlaybackState
-import android.util.Log
-import android.media.MediaMetadata
-import android.content.Intent
+import android.content.ComponentName
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 
 class MainActivity : ComponentActivity() {
-    private lateinit var mediaSession: MediaSession
+
+    private lateinit var controllerFuture: ListenableFuture<MediaController>
+
+    override fun onDestroy() {
+        MediaController.releaseFuture(controllerFuture)
+        super.onDestroy()
+    }
 
     @OptIn(ExperimentalTvMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,131 +37,73 @@ class MainActivity : ComponentActivity() {
             Intent(this, MpdMediaSessionService::class.java)
         )
 
-        setContent {
-            var result by remember { mutableStateOf("Connecting to MPD...") }
+        val sessionToken = SessionToken(
+            this,
+            ComponentName(
+                this,
+                MpdMediaSessionService::class.java
+            )
+        )
 
-            LaunchedEffect(Unit) {
-                result = readMpdStatus()
-            }
+        controllerFuture = MediaController.Builder(
+            this,
+            sessionToken
+        ).buildAsync()
+        setContent {
+            val state by MpdState.state.collectAsState()
 
             Column(
                 modifier = Modifier.padding(32.dp)
             ) {
                 Text(
-                    text = result,
+                    text = "MPD Remote",
                     color = Color.White,
-                    fontSize = 20.sp
+                    fontSize = 28.sp
                 )
 
+                Text(
+                    text = "MPD state: $state",
+                    color = when (state) {
+                        "play" -> Color.Green
+                        "pause" -> Color.Yellow
+                        "disconnected" -> Color.Red
+                        else -> Color.White
+                    },
+                    fontSize = 20.sp,
+                    modifier = Modifier.padding(top = 16.dp)
+                )
                 Button(
+                    modifier = Modifier.padding(top = 24.dp),
+                    colors = ButtonDefaults.colors(
+                        containerColor = Color(0xFFD3D3D3),
+                        contentColor = Color.Black,
+                        focusedContainerColor = Color(0xFF1976D2),
+                        focusedContentColor = Color.White
+                    ),
+                    enabled = state in listOf("play", "pause", "stop"),
                     onClick = {
-                        result = "Sending pause..."
+                        if (controllerFuture.isDone &&
+                            !controllerFuture.isCancelled
+                        ) {
+                            val controller = runCatching {
+                                controllerFuture.get()
+                            }.getOrNull()
 
-                        lifecycleScope.launch {
-                            Log.d("MPDREMOTE", "BUTTON PAUSE")
-                            result = readMpdStatus()
-                         //   refreshMediaSession()
-
+                            controller?.let {
+                                if (state == "play") {
+                                    it.pause()
+                                } else {
+                                    it.play()
+                                }
+                            }
                         }
                     }
                 ) {
-                    Text("Play / Pause")
+                    Text(
+                        if (state == "play") "Pause" else "Play"
+                    )
                 }
             }
-        }
-    }
-    private suspend fun refreshMediaSession() {
-        val text = readMpdStatus()
-
-        val mpdState = text
-            .substringAfter("MPD state: ", "unknown")
-            .trim()
-
-        val androidState = when (mpdState) {
-            "play" -> PlaybackState.STATE_PLAYING
-            "pause" -> PlaybackState.STATE_PAUSED
-            else -> PlaybackState.STATE_STOPPED
-        }
-
-        val speed = if (mpdState == "play") 1.0f else 0.0f
-
-        val playbackState = PlaybackState.Builder()
-            .setActions(
-                PlaybackState.ACTION_PLAY or
-                        PlaybackState.ACTION_PAUSE or
-                        PlaybackState.ACTION_PLAY_PAUSE or
-                        PlaybackState.ACTION_STOP
-            )
-            .setState(
-                androidState,
-                0L,
-                speed
-            )
-            .build()
-
-        mediaSession.setPlaybackState(playbackState)
-    }
-    override fun onDestroy() {
-        /*
-        mediaSession.release()
-         */
-        super.onDestroy()
-    }
-}
-
-suspend fun readMpdStatus(): String = withContext(Dispatchers.IO) {
-    try {
-        Socket().use { socket ->
-            socket.connect(
-                InetSocketAddress("192.168.1.3", 6600),
-                3000
-            )
-
-            val input = socket.getInputStream().bufferedReader()
-            val output = socket.getOutputStream().bufferedWriter()
-
-            input.readLine() // OK MPD ...
-
-            output.write("status\n")
-            output.flush()
-
-            var state = "unknown"
-
-            while (true) {
-                val line = input.readLine() ?: break
-
-                if (line == "OK") break
-
-                if (line.startsWith("state: ")) {
-                    state = line.removePrefix("state: ")
-                }
-            }
-
-            "MPD state: $state"
-        }
-    } catch (e: Exception) {
-        "ERROR\n${e.javaClass.simpleName}: ${e.message}"
-    }
-}
-suspend fun sendMpdCommand(command: String) = withContext(Dispatchers.IO) {
-    Log.d("MPDREMOTE", "SEND COMMAND: $command")
-    Socket().use { socket ->
-        socket.connect(
-            InetSocketAddress("192.168.1.3", 6600),
-            3000
-        )
-
-        val input = socket.getInputStream().bufferedReader()
-        val output = socket.getOutputStream().bufferedWriter()
-
-        input.readLine()
-
-        output.write("$command\n")
-        output.flush()
-
-        while (true) {
-            val line = input.readLine() ?: break
-            if (line == "OK" || line.startsWith("ACK")) break
         }
     }
 }
