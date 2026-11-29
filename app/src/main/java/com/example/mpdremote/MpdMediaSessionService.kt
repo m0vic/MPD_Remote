@@ -83,7 +83,7 @@ class MpdMediaSessionService : MediaSessionService() {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             "mpd_remote",
-            "MPD Remote",
+            "MPD Player",
             NotificationManager.IMPORTANCE_LOW
         )
 
@@ -208,7 +208,7 @@ class MpdMediaSessionService : MediaSessionService() {
                 .setMediaId("mpd-current")
                 .setMediaMetadata(
                     MediaMetadata.Builder()
-                        .setTitle("MPD Remote")
+                        .setTitle("MPD Player")
                         .setArtist("KM9 MPD")
                         .build()
                 )
@@ -380,7 +380,7 @@ class MpdMediaSessionService : MediaSessionService() {
     }
     private fun createNotification(): Notification {
         return NotificationCompat.Builder(this, "mpd_remote")
-            .setContentTitle("MPD Remote")
+            .setContentTitle("MPD PlayerMPD Player")
             .setContentText("MPD control active")
             // 1. Use a dedicated notification icon
             .setSmallIcon(R.drawable.ic_stat_mpd_player)

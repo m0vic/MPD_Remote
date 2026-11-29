@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.padding(32.dp)
             ) {
                 Text(
-                    text = "MPD Remote",
+                    text = "MPD Player",
                     color = Color.White,
                     fontSize = 28.sp
                 )
