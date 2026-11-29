@@ -177,6 +177,22 @@ class MpdMediaSessionService : MediaSessionService() {
                     }
                 }.start()
             }
+            if (
+                playerCommands.contains(Player.COMMAND_SEEK_TO_PREVIOUS) ||
+                playerCommands.contains(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+            ) {
+                Log.d("MPDREMOTE", "MPD PREVIOUS requested")
+
+                Thread {
+                    try {
+                        runBlocking {
+                            MpdClient().sendMpdCommand("previous")
+                        }
+                    } catch (e: Exception) {
+                        Log.e("MPDREMOTE", "MPD PREVIOUS failed", e)
+                    }
+                }.start()
+            }
         }
         override fun onPlaybackResumption(
             mediaSession: MediaSession,

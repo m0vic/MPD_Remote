@@ -19,6 +19,8 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 
 class MainActivity : ComponentActivity() {
 
@@ -72,36 +74,83 @@ class MainActivity : ComponentActivity() {
                     fontSize = 20.sp,
                     modifier = Modifier.padding(top = 16.dp)
                 )
-                Button(
-                    modifier = Modifier.padding(top = 24.dp),
-                    colors = ButtonDefaults.colors(
-                        containerColor = Color(0xFFD3D3D3),
-                        contentColor = Color.Black,
-                        focusedContainerColor = Color(0xFF1976D2),
-                        focusedContentColor = Color.White
-                    ),
-                    enabled = state in listOf("play", "pause", "stop"),
-                    onClick = {
-                        if (controllerFuture.isDone &&
-                            !controllerFuture.isCancelled
-                        ) {
-                            val controller = runCatching {
-                                controllerFuture.get()
-                            }.getOrNull()
-
-                            controller?.let {
-                                if (state == "play") {
-                                    it.pause()
-                                } else {
-                                    it.play()
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.padding(top = 24.dp)
+                ) {
+                    Button(
+                        colors = ButtonDefaults.colors(
+                            containerColor = Color(0xFFD3D3D3),
+                            contentColor = Color.Black,
+                            focusedContainerColor = Color(0xFF1976D2),
+                            focusedContentColor = Color.White
+                        ),
+                        enabled = state in listOf("play", "pause"),
+                        onClick = {
+                            if (controllerFuture.isDone &&
+                                !controllerFuture.isCancelled
+                            ) {
+                                runCatching {
+                                    controllerFuture.get().seekToPrevious()
                                 }
                             }
                         }
+                    ) {
+                        Text("Previous")
                     }
-                ) {
-                    Text(
-                        if (state == "play") "Pause" else "Play"
+
+                    Button(
+                        colors = ButtonDefaults.colors(
+                            containerColor = Color(0xFFD3D3D3),
+                            contentColor = Color.Black,
+                            focusedContainerColor = Color(0xFF1976D2),
+                            focusedContentColor = Color.White
+                        ),
+                        enabled = state in listOf("play", "pause", "stop"),
+                        onClick = {
+                            if (controllerFuture.isDone &&
+                                !controllerFuture.isCancelled
+                            ) {
+                                val controller = runCatching {
+                                    controllerFuture.get()
+                                }.getOrNull()
+
+                                controller?.let {
+                                    if (state == "play") {
+                                        it.pause()
+                                    } else {
+                                        it.play()
+                                    }
+                                }
+                            }
+                        }
                     )
+                    {
+                        Text(
+                            if (state == "play") "Pause" else "Play"
+                        )
+                    }
+                        Button(
+                        colors = ButtonDefaults.colors(
+                            containerColor = Color(0xFFD3D3D3),
+                            contentColor = Color.Black,
+                            focusedContainerColor = Color(0xFF1976D2),
+                            focusedContentColor = Color.White
+                        ),
+                        enabled = state in listOf("play", "pause"),
+                        onClick = {
+                            if (controllerFuture.isDone &&
+                                !controllerFuture.isCancelled
+                            ) {
+                                runCatching {
+                                    controllerFuture.get().seekToNext()
+                                }
+                            }
+                        }
+                    ) {
+                        Text("Next")
+                    }
+
                 }
             }
         }
