@@ -3,10 +3,20 @@ package com.example.mpdremote
 import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
-
+import com.google.common.util.concurrent.ListenableFuture
 class MpdHttpPlayer(
-    player: Player
+    private val player: Player
 ) : ForwardingSimpleBasePlayer(player) {
+
+    override fun handleSetPlayWhenReady(
+        playWhenReady: Boolean
+    ): ListenableFuture<*> {
+        if (playWhenReady && !player.playWhenReady) {
+            player.volume = 0f
+        }
+
+        return super.handleSetPlayWhenReady(playWhenReady)
+    }
 
     override fun getState(): SimpleBasePlayer.State {
         val state = super.getState()

@@ -76,6 +76,7 @@ class MpdMediaSessionService : MediaSessionService() {
                         Handler(Looper.getMainLooper()).post {
                             exoPlayer?.stop()
                             exoPlayer?.prepare()
+                            exoPlayer?.volume = 1f
                             exoPlayer?.play()
                         }
                     }.start()
