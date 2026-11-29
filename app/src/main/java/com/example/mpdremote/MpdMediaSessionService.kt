@@ -54,8 +54,12 @@ class MpdMediaSessionService : MediaSessionService() {
                 Log.d("MPDREMOTE", "MPD STOP requested")
 
                 Thread {
-                    runBlocking {
-                        MpdClient().sendMpdCommand("stop")
+                    try {
+                        runBlocking {
+                            MpdClient().sendMpdCommand("stop")
+                        }
+                    } catch (e: Exception) {
+                        Log.e("MPDREMOTE", "MPD STOP failed", e)
                     }
                 }.start()
             }
@@ -67,17 +71,26 @@ class MpdMediaSessionService : MediaSessionService() {
                     )
 
                     Thread {
-                        runBlocking {
-                            MpdClient().sendMpdCommand("play")
-                        }
+                        try {
+                            runBlocking {
+                                MpdClient().sendMpdCommand("play")
+                            }
 
-                        Thread.sleep(300)
+//                            Thread.sleep(300)
 
-                        Handler(Looper.getMainLooper()).post {
-                            exoPlayer?.stop()
-                            exoPlayer?.prepare()
-                            exoPlayer?.volume = 1f
-                            exoPlayer?.play()
+                            Handler(Looper.getMainLooper()).post {
+                                exoPlayer?.stop()
+                                exoPlayer?.prepare()
+                                exoPlayer?.volume = 1f
+                                exoPlayer?.play()
+                            }
+                        } catch (e: Exception) {
+                            Log.e("MPDREMOTE", "MPD PLAY failed", e)
+
+                            Handler(Looper.getMainLooper()).post {
+                                exoPlayer?.pause()
+                                exoPlayer?.volume = 1f
+                            }
                         }
                     }.start()
                 }
@@ -88,8 +101,12 @@ class MpdMediaSessionService : MediaSessionService() {
                     )
 
                     Thread {
-                        runBlocking {
-                            MpdClient().sendMpdCommand("pause 1")
+                        try {
+                            runBlocking {
+                                MpdClient().sendMpdCommand("pause 1")
+                            }
+                        } catch (e: Exception) {
+                            Log.e("MPDREMOTE", "MPD PAUSE failed", e)
                         }
                     }.start()
                 }
@@ -101,8 +118,12 @@ class MpdMediaSessionService : MediaSessionService() {
                 Log.d("MPDREMOTE", "MPD NEXT requested")
 
                 Thread {
-                    runBlocking {
-                        MpdClient().sendMpdCommand("next")
+                    try {
+                        runBlocking {
+                            MpdClient().sendMpdCommand("next")
+                        }
+                    } catch (e: Exception) {
+                        Log.e("MPDREMOTE", "MPD NEXT failed", e)
                     }
                 }.start()
             }

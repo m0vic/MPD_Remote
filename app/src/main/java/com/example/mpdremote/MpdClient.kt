@@ -11,10 +11,10 @@ class MpdClient {
         try {
             Socket().use { socket ->
                 socket.connect(
-                    InetSocketAddress("192.168.1.3", 6600),
+                    InetSocketAddress("tvbox", 6600),
                     3000
                 )
-
+                socket.soTimeout = 3000
                 val input = socket.getInputStream().bufferedReader()
                 val output = socket.getOutputStream().bufferedWriter()
 
@@ -48,10 +48,10 @@ class MpdClient {
         Socket().use { socket ->
 
             socket.connect(
-                InetSocketAddress("192.168.1.3", 6600),
+                InetSocketAddress("tvbox", 6600),
                 3000
             )
-
+            socket.soTimeout = 3000
             val input = socket.getInputStream().bufferedReader()
             val output = socket.getOutputStream().bufferedWriter()
 
@@ -61,10 +61,15 @@ class MpdClient {
             output.flush()
 
             while (true) {
-                val line = input.readLine() ?: break
+                val line = input.readLine()
+                    ?: throw java.io.IOException("MPD connection closed")
 
-                if (line == "OK" || line.startsWith("ACK")) {
+                if (line == "OK") {
                     break
+                }
+
+                if (line.startsWith("ACK")) {
+                    throw java.io.IOException(line)
                 }
             }
         }
