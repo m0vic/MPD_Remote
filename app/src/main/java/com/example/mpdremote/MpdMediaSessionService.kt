@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 
+@OptIn(UnstableApi::class)
 class MpdMediaSessionService : MediaSessionService() {
 
     private val idleClient = MpdClient()
@@ -97,7 +98,6 @@ class MpdMediaSessionService : MediaSessionService() {
     private var exoPlayer: ExoPlayer? = null
     private var player: MpdHttpPlayer? = null
 
-    @OptIn(UnstableApi::class)
     private val sessionCallback = object : MediaSession.Callback {
 
         override fun onPlayerInteractionFinished(
