@@ -23,9 +23,53 @@ import android.os.Looper
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import android.media.AudioTrack
+import android.media.AudioFormat
+import android.media.AudioManager
 
 @OptIn(UnstableApi::class)
 class MpdMediaSessionService : MediaSessionService() {
+
+    private fun primeMediaSession() {
+        Thread {
+            var track: AudioTrack? = null
+
+            try {
+                Log.d("MPDREMOTE", "PRIME: starting silent audio")
+
+                val sampleRate = 44100
+                val silence = ShortArray(sampleRate)
+
+                track = AudioTrack(
+                    AudioManager.STREAM_MUSIC,
+                    sampleRate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    silence.size * 2,
+                    AudioTrack.MODE_STATIC
+                )
+
+                val written = track.write(
+                    silence, 0, silence.size
+                )
+
+                check(written == silence.size) {
+                    "AudioTrack write failed: $written"
+                }
+
+                track.play()
+
+                Thread.sleep(1200)
+
+                Log.d("MPDREMOTE", "PRIME: silent audio completed")
+
+            } catch (e: Exception) {
+                Log.e("MPDREMOTE", "PRIME: failed", e)
+            } finally {
+                track?.release()
+            }
+        }.start()
+    }
 
     private val idleClient = MpdClient()
 
@@ -273,6 +317,7 @@ class MpdMediaSessionService : MediaSessionService() {
             .setCallback(sessionCallback)
             .build()
         // player?.startIdlePlaybackState()
+        primeMediaSession()
 
         idleMonitorRunning = true
 
